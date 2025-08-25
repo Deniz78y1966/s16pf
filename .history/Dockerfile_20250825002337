@@ -1,0 +1,114 @@
+# Usar una imagen base de Node.js para un entorno ligero
+FROM node:18-alpine
+
+# Establecer el directorio de trabajo dentro del contenedor
+WORKDIR /app
+
+# Copiar los archivos de la aplicación al contenedor
+COPY . .
+
+# Exponer el puerto en el que la aplicación se ejecutará (puerto 80)
+EXPOSE 80
+
+# Comando para instalar un servidor web simple y servir los archivos
+CMD npm install -g http-server && http-server . -p 80
+
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  DOCKER_IMAGE: ${{ secrets.DOCKER_USERNAME }}/simple-web-app
+  DOCKER_TAG: ${{ github.sha }}
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Run Unit Tests
+        run: |
+          echo "Ejecutando la prueba unitaria..."
+          if [ -f test.js ]; then
+            echo "El archivo de prueba existe. Prueba de ejemplo completada."
+          else
+            echo "El archivo de prueba no se encontró. ¡Falló la prueba!"
+            exit 1
+          fi
+
+      - name: Log into Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build Docker Image
+        run: docker build -t ${{ env.DOCKER_IMAGE }}:${{ env.DOCKER_TAG }} .
+
+      - name: Push Docker Image to Docker Hub
+        run: docker push ${{ env.DOCKER_IMAGE }}:${{ env.DOCKER_TAG }}
+
+      - name: Deploy to Render
+        run: |
+          echo "Despliegue simulado a Render..."
+          echo "Despliegue completado."
+
+
+          # nuevo
+
+          name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  DOCKER_IMAGE: ${{ secrets.DOCKER_USERNAME }}/simple-web-app
+  DOCKER_TAG: ${{ github.sha }}
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Run Unit Tests
+        run: |
+          echo "Ejecutando la prueba unitaria..."
+          if [ -f test.js ]; then
+            echo "El archivo de prueba existe. Prueba de ejemplo completada."
+          else
+            echo "El archivo de prueba no se encontró. ¡Falló la prueba!"
+            exit 1
+          fi
+
+      - name: Log into Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build Docker Image
+        run: docker build -t ${{ env.DOCKER_IMAGE }}:${{ env.DOCKER_TAG }} .
+        # Construye la imagen de Docker usando el Dockerfile y la etiqueta con
+        # tu nombre de usuario y el hash del commit.
+
+      - name: Push Docker Image to Docker Hub
+        run: docker push ${{ env.DOCKER_IMAGE }}:${{ env.DOCKER_TAG }}
+        # ¡Este es el paso crucial! Sube la imagen a Docker Hub.
+        # Es este evento el que activará el despliegue automático en Render.
+
+      - name: Await Auto-Deploy on Render
+        run: |
+          echo "La nueva imagen Docker ha sido subida a Docker Hub."
+          echo "Render está configurado para detectar automáticamente este cambio y comenzar el despliegue."
+          echo "Puedes monitorear el progreso en el panel de control de Render."
+       
+
